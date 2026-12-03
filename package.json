@@ -1,0 +1,19 @@
+{
+  "name": "quizmaster",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c cyan,magenta \"npm --workspace=apps/api run start:dev\" \"npm --workspace=apps/web run dev\"",
+    "dev:localdb": "npm --workspace=apps/api run dev:localdb",
+    "build": "npm --workspace=apps/api run build && npm --workspace=apps/web run build",
+    "test": "npm --workspace=apps/api test && npm --workspace=apps/api run test:e2e",
+    "seed": "npm --workspace=apps/api run seed",
+    "lint": "npm --workspace=apps/web run lint"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

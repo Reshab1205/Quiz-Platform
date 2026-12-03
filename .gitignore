@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Environment variables (allow .env.example)
+.env*
+!.env.example
+
+# Storage & uploads
+storage/
+apps/api/storage/
+
+# Build outputs
+dist/
+.next/
+out/
+
+# Testing & coverage
+coverage/
+playwright-report/
+test-results/
+
+# OS & editor
+.DS_Store
+Thumbs.db
+*.log
