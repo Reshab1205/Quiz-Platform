@@ -58,7 +58,9 @@ export function validateEnv(config: Record<string, unknown>): EnvConfig {
     MONGODB_DB_NAME: String(config.MONGODB_DB_NAME || 'quizmaster').trim(),
     JWT_SECRET: jwtSecret || 'test-jwt-secret-at-least-32-chars-long',
     APP_ORIGIN: String(config.APP_ORIGIN || 'http://localhost:3000').trim(),
-    STORAGE_DIR: String(config.STORAGE_DIR || './storage').trim(),
+    STORAGE_DIR: String(
+      config.STORAGE_DIR || (config.VERCEL ? '/tmp/storage' : './storage'),
+    ).trim(),
     MAX_UPLOAD_MB: parseIntPositive(config.MAX_UPLOAD_MB, 10, 'MAX_UPLOAD_MB'),
     MAX_IMPORT_ROWS: parseIntPositive(config.MAX_IMPORT_ROWS, 5000, 'MAX_IMPORT_ROWS'),
     ALLOW_TEACHER_SIGNUP: parseBool(config.ALLOW_TEACHER_SIGNUP, true),
