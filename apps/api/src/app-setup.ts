@@ -9,7 +9,7 @@ import { ResponseEnvelopeInterceptor } from './common/response.interceptor';
 export function configureApp(app: INestApplication) {
   const expressApp = app.getHttpAdapter().getInstance();
   if (typeof expressApp?.set === 'function') {
-    expressApp.set('trust proxy', 'loopback');
+    expressApp.set('trust proxy', process.env.VERCEL === '1' ? 1 : 'loopback');
   }
 
   app.use(helmet());

@@ -7,6 +7,10 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
 
+function normalizeOrigin(value: string): string {
+  return value.trim().replace(/^["']|["']$/g, '').replace(/\/+$/, '');
+}
+
 @Injectable()
 export class OriginGuard implements CanActivate {
   constructor(private readonly config: ConfigService) {}
@@ -17,15 +21,21 @@ export class OriginGuard implements CanActivate {
     if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
       return true;
     }
-    const origin = req.headers.origin;
-    if (!origin) {
+    const rawHeaderOrigin = req.headers.origin;
+    if (!rawHeaderOrigin) {
       return true;
     }
+    const origin = normalizeOrigin(rawHeaderOrigin);
     const rawOrigin = this.config.get<string>('APP_ORIGIN', 'http://localhost:3000');
     const allowedOrigins = rawOrigin
       .split(',')
-      .map((o) => o.trim())
+      .map(normalizeOrigin)
       .filter(Boolean);
+
+    if (process.env.VERCEL === '1') {
+      allowedOrigins.push('https://quiz-platform-5kgw.vercel.app');
+    }
+
     if (!allowedOrigins.includes(origin)) {
       throw new ForbiddenException({
         code: 'INVALID_ORIGIN',
