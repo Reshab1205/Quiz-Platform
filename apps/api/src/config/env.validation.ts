@@ -57,7 +57,12 @@ export function validateEnv(config: Record<string, unknown>): EnvConfig {
     MONGODB_URI: mongodbUri || 'mongodb://127.0.0.1:27017/quizmaster_test',
     MONGODB_DB_NAME: String(config.MONGODB_DB_NAME || 'quizmaster').trim(),
     JWT_SECRET: jwtSecret || 'test-jwt-secret-at-least-32-chars-long',
-    APP_ORIGIN: String(config.APP_ORIGIN || 'http://localhost:3000').trim(),
+    APP_ORIGIN: String(
+      config.APP_ORIGIN ||
+        (config.VERCEL
+          ? 'https://quiz-platform-5kgw.vercel.app'
+          : 'http://localhost:3000'),
+    ).trim(),
     STORAGE_DIR: String(
       config.STORAGE_DIR || (config.VERCEL ? '/tmp/storage' : './storage'),
     ).trim(),
