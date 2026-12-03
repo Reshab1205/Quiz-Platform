@@ -34,6 +34,9 @@ export class ExcelImport {
 
   @Prop({ type: Types.ObjectId, ref: 'Quiz', default: null })
   quizId: Types.ObjectId | null;
+
+  @Prop({ type: Buffer, default: null, select: false })
+  originalFile: Buffer | null;
 }
 
 export const ExcelImportSchema = SchemaFactory.createForClass(ExcelImport);

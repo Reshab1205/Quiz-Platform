@@ -126,14 +126,21 @@ export class ExcelImportService {
     parsed.summary.warningCount = warningCount;
 
     const importId = new Types.ObjectId();
-    const storageRoot = path.resolve(
-      process.cwd(),
-      this.config.get<string>('STORAGE_DIR', './storage'),
-      'imports',
-    );
-    await fs.mkdir(storageRoot, { recursive: true });
-    const storedPath = path.join(storageRoot, `${String(importId)}.xlsx`);
-    await fs.writeFile(storedPath, file.buffer);
+    const configuredDir = this.config.get<string>('STORAGE_DIR', './storage');
+    const safeDir =
+      process.env.VERCEL === '1' && !configuredDir.startsWith('/tmp')
+        ? '/tmp/storage'
+        : configuredDir;
+    const storageRoot = path.resolve(process.cwd(), safeDir, 'imports');
+    let storedPath = '';
+    try {
+      await fs.mkdir(storageRoot, { recursive: true });
+      const candidatePath = path.join(storageRoot, `${String(importId)}.xlsx`);
+      await fs.writeFile(candidatePath, file.buffer);
+      storedPath = candidatePath;
+    } catch {
+      storedPath = '';
+    }
 
     const sha256 = crypto.createHash('sha256').update(file.buffer).digest('hex');
 
@@ -141,7 +148,7 @@ export class ExcelImportService {
       _id: importId,
       teacherId,
       originalFilename,
-      storedPath,
+      storedPath: storedPath || `mongo://${String(importId)}.xlsx`,
       sha256,
       sizeBytes: file.size,
       status: 'READY',
@@ -149,6 +156,7 @@ export class ExcelImportService {
       sheets: parsed.sheets,
       summary: parsed.summary,
       quizId: null,
+      originalFile: file.size <= 8 * 1024 * 1024 ? file.buffer : null,
     });
 
     if (parsed.rows.length > 0) {
@@ -318,12 +326,30 @@ export class ExcelImportService {
   async getOriginalFile(teacherId: Types.ObjectId, importId: Types.ObjectId) {
     const imp = await this.importModel
       .findOne({ _id: importId, teacherId })
+      .select('+originalFile')
       .lean();
     if (!imp) {
       throw new NotFoundException({ code: 'NOT_FOUND', message: 'Import not found' });
     }
-    const buffer = await fs.readFile(imp.storedPath);
-    return { buffer, filename: imp.originalFilename };
+    if (imp.storedPath && !imp.storedPath.startsWith('mongo://')) {
+      try {
+        const buffer = await fs.readFile(imp.storedPath);
+        return { buffer, filename: imp.originalFilename };
+      } catch {
+        // Fall back to persisted originalFile buffer if /tmp was recycled
+      }
+    }
+    if (imp.originalFile) {
+      const rawBuf = imp.originalFile as unknown as { buffer?: Buffer };
+      const buffer = Buffer.isBuffer(imp.originalFile)
+        ? imp.originalFile
+        : Buffer.from(rawBuf.buffer ?? (imp.originalFile as unknown as Uint8Array));
+      return { buffer, filename: imp.originalFilename };
+    }
+    throw new NotFoundException({
+      code: 'FILE_UNAVAILABLE',
+      message: 'Original Excel file is no longer available on disk',
+    });
   }
 
   async confirmImport(

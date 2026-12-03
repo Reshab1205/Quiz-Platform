@@ -64,7 +64,11 @@ export function validateEnv(config: Record<string, unknown>): EnvConfig {
           : 'http://localhost:3000'),
     ).trim(),
     STORAGE_DIR: String(
-      config.STORAGE_DIR || (config.VERCEL ? '/tmp/storage' : './storage'),
+      config.VERCEL
+        ? String(config.STORAGE_DIR || '').startsWith('/tmp')
+          ? config.STORAGE_DIR
+          : '/tmp/storage'
+        : config.STORAGE_DIR || './storage',
     ).trim(),
     MAX_UPLOAD_MB: parseIntPositive(config.MAX_UPLOAD_MB, 10, 'MAX_UPLOAD_MB'),
     MAX_IMPORT_ROWS: parseIntPositive(config.MAX_IMPORT_ROWS, 5000, 'MAX_IMPORT_ROWS'),
